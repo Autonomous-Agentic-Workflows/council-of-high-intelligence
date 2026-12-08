@@ -9,36 +9,54 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/0xNyk/council-of-high-intelligence/releases"><img src="https://img.shields.io/github/v/release/0xNyk/council-of-high-intelligence" alt="Release"></a>
-  <a href="https://github.com/0xNyk/council-of-high-intelligence/stargazers"><img src="https://img.shields.io/github/stars/0xNyk/council-of-high-intelligence" alt="Stars"></a>
-  <a href="https://creativecommons.org/publicdomain/zero/1.0/"><img src="https://img.shields.io/badge/license-CC0-blue" alt="License"></a>
+  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version 1.0.0">
   <img src="https://img.shields.io/badge/Claude_Code-skill-blueviolet" alt="Claude Code Skill">
   <img src="https://img.shields.io/badge/Codex-skill-black" alt="Codex Skill">
+  <img src="https://img.shields.io/badge/Gemini_CLI-skill-blue" alt="Gemini CLI Skill">
   <img src="https://img.shields.io/badge/members-18-orange" alt="18 Members">
+  <img src="https://img.shields.io/badge/license-proprietary-red" alt="License: proprietary">
 </p>
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
 
+- [What It Is](#what-it-is)
 - [Quickstart](#quickstart)
-- [Why This Works](#why-this-works)
+- [Provider Coverage](#provider-coverage)
+- [Skill Variants](#skill-variants)
 - [The 18 Council Members](#the-18-council-members)
-- [Three Deliberation Modes](#three-deliberation-modes)
+- [Deliberation Modes](#deliberation-modes)
 - [Multi-Provider Auto-Routing](#multi-provider-auto-routing)
-- [Deliberation Protocol](#deliberation-protocol)
+- [Configuration](#configuration)
 - [Installation](#installation)
 - [Requirements](#requirements)
+- [Validation and Demos](#validation-and-demos)
+- [Versioning](#versioning)
+- [Part of Autonomous-Agentic-Workflows](#part-of-autonomous-agentic-workflows)
 - [Contributing](#contributing)
-- [Support the Project](#support-the-project)
+- [Credits](#credits)
+- [License](#license)
 
 </details>
+
+## What It Is
+
+The Council is a Claude Code / Codex / Gemini CLI skill that convenes a structured deliberation instead of a single-model answer. Eighteen persona agents (defined in `agents/council-*.md`, each with per-model frontmatter) analyze a problem in independent rounds, cross-examine each other, and synthesize a verdict that surfaces disagreement rather than hiding it.
+
+What the protocol gives you:
+
+- **Three deliberation modes** — full (3-round), quick (2-round), and duo (2-member polarity debate), run as a fixed execution sequence in `SKILL.md` (mirrored for Codex and Gemini CLI)
+- **Genuine model diversity** — members are auto-routed across up to six LLM providers so different seats reason on genuinely different models, not one model in costume
+- **Anti-groupthink enforcement** — dissent quota, novelty gate, mandatory counterfactual when early agreement exceeds 70%, cross-examination anonymization, and a counted, domain-weighted stance vote instead of a prose "consensus"
+- **A named Chairman** — synthesis is dispatched to a dedicated, audited model chosen in a separate step; the Chairman never deliberates in the panel rounds
+- **Verdicts lead with what the council doesn't know** — every verdict carries Unresolved Questions, Recommended Next Steps, Acceptable Compromises, Kill Criteria, a Vote Tally, and a Session Metadata block
 
 ## Quickstart
 
 ### Claude Code
 
 ```bash
-git clone https://github.com/0xNyk/council-of-high-intelligence.git
+git clone https://github.com/Autonomous-Agentic-Workflows/council-of-high-intelligence.git
 cd council-of-high-intelligence
 ./install.sh
 ```
@@ -54,34 +72,50 @@ Then in Claude Code:
 ### Codex
 
 ```bash
-git clone https://github.com/0xNyk/council-of-high-intelligence.git
-cd council-of-high-intelligence
-./install.sh --codex
+./install.sh --codex        # or --codex-only
 ```
 
-Then in Codex:
+### Gemini CLI
 
-```
-/council Should we open-source our agent framework?
-/council --quick Should we add caching here?
-/council --duo Should we use microservices or monolith?
+```bash
+./install.sh --gemini       # or --gemini-only
 ```
 
-## Why This Works
+Restart your client(s) after installing, then invoke `/council` the same way.
 
-A single LLM gives you one reasoning path dressed up as confidence. Ask it a hard question and you get a fluent, structured, wrong answer. The council gives you structured disagreement instead:
+## Provider Coverage
 
-- **Get genuinely different perspectives** — polarity pairs force real tension (Socrates destroys assumptions; Feynman rebuilds from first principles). Multi-provider routing spreads members across Claude, OpenAI, Gemini, and Ollama so you get actually different reasoning, not costume changes on one model
-- **Catch wrong questions early** — the Problem Restate Gate makes every member reframe the question before analysis begins. If 3 members restate your question differently, the question was the problem
-- **Know what the council can't answer** — verdicts lead with Unresolved Questions and Recommended Next Steps, not with confident-sounding consensus. What the council doesn't know matters more than where it agrees
-- **Prevent groupthink** — dissent quotas, novelty gates, and counterfactual prompts enforce genuine disagreement. If >70% agree too early, two members are forced to steelman the opposing view
+The council auto-detects installed providers (`scripts/detect-providers.sh`) and spreads members across them. Zero config is required; `--no-auto-route` forces Claude-only defaults.
 
-> **Why not just ask Claude directly?** A single prompt gives you one model's confident best guess. The council gives you 3-18 independent analyses from different intellectual traditions, forces them to challenge each other's claims, and synthesizes a verdict that surfaces disagreement rather than hiding it. It's the difference between asking one advisor and convening a board.
+| Provider | Detection | Dispatch method | Default model tier |
+|----------|-----------|-----------------|--------------------|
+| Anthropic (Claude) | always available (host runtime) | Claude Code subagent | `opus` (high) / `sonnet` (mid) |
+| OpenAI | `codex` on PATH | `codex exec` | `gpt-5.4` |
+| Google | `gemini` on PATH | `gemini -m {model} -p` | `gemini-2.5-pro` |
+| Ollama (local) | `ollama list` server check | `ollama run` | first available local model |
+| NVIDIA NIM | `NVIDIA_API_KEY` env var (`nvapi-` prefix) + endpoint check | OpenAI-compatible `/chat/completions` (`base_url` + `api_key_env`) | repo-suggested open-weight IDs (verify live at `build.nvidia.com/models`) |
+| Cursor CLI | `cursor-agent` on PATH | `cursor-agent -p --mode ask --model <id>` (headless, read-only) | cross-family picks, e.g. `gpt-5.4-high`, `gemini-2.5-pro`, `grok-4` |
+
+NVIDIA NIM ([build.nvidia.com](https://build.nvidia.com)) exposes ~130 open-weight models (DeepSeek, Kimi, MiniMax, GLM, Qwen, Nemotron) via an OpenAI-compatible endpoint. Detection needs only `export NVIDIA_API_KEY=nvapi-...` — no CLI binary. See `configs/provider-model-slots.nim.example.yaml`.
+
+Cursor CLI ([cursor.com/cli](https://cursor.com/cli)) is a model **aggregator** — one binary serves GPT-5.x, Claude, Gemini, and Grok families through a single account. Because Cursor can serve `claude-*` models, diversity seats are steered to cross-family models; list live IDs with `cursor-agent --list-models`. See `configs/provider-model-slots.cursor.example.yaml`.
+
+If any external provider call fails or times out, that seat falls back to an Anthropic subagent on the member's frontmatter model, and the fallback is recorded in the verdict's Session Metadata (`fallbacks_triggered`).
+
+## Skill Variants
+
+| Variant | Client | Installed to | Install flag |
+|---------|--------|--------------|--------------|
+| `SKILL.md` | Claude Code | `~/.claude/skills/council/` + `~/.claude/agents/` | default |
+| `SKILL.codex.md` | Codex | `~/.codex/skills/council/` (+ agents, scripts) | `--codex` / `--codex-only` |
+| `SKILL.gemini.md` | Gemini CLI | `~/.gemini/extensions/council-of-high-intelligence/` (+ `gemini-extension.json`) | `--gemini` / `--gemini-only` |
+
+All three variants carry the same protocol: three modes, provider dispatch/fallback rules, Chairman selection, and stance voting. Defaults for non-default target directories: `--claude-dir`, `--codex-dir`, `--gemini-dir`.
 
 ## The 18 Council Members
 
 | Agent | Figure | Domain | Default Model | Polarity |
-|-------|--------|--------|-------|----------|
+|-------|--------|--------|---------------|----------|
 | `council-aristotle` | Aristotle | Categorization & structure | opus | Classifies everything |
 | `council-socrates` | Socrates | Assumption destruction | opus | Questions everything |
 | `council-sun-tzu` | Sun Tzu | Adversarial strategy | sonnet | Reads terrain & competition |
@@ -120,7 +154,7 @@ A single LLM gives you one reasoning path dressed up as confidence. Ask it a har
 
 </details>
 
-## Three Deliberation Modes
+## Deliberation Modes
 
 ### Full Mode (default)
 3-round structured deliberation: independent analysis → cross-examination → final positions.
@@ -136,7 +170,6 @@ A single LLM gives you one reasoning path dressed up as confidence. Ask it a har
 
 ```
 /council --quick Should we add caching here?
-/council --quick --triad shipping Should we release today?
 ```
 
 ### Duo Mode (`--duo`)
@@ -148,170 +181,97 @@ A single LLM gives you one reasoning path dressed up as confidence. Ask it a har
 ```
 
 <details>
-<summary><strong>Pre-defined Triads</strong> — 20 domain-specific 3-member combinations</summary>
+<summary><strong>Pre-defined Triads and Council Profiles</strong></summary>
 
-| Domain | Triad | Rationale |
-|--------|-------|-----------|
-| `architecture` | Aristotle + Ada + Feynman | Classify + formalize + simplicity-test |
-| `strategy` | Sun Tzu + Machiavelli + Aurelius | Terrain + incentives + moral grounding |
-| `ethics` | Aurelius + Socrates + Lao Tzu | Duty + questioning + natural order |
-| `debugging` | Feynman + Socrates + Ada | Bottom-up + assumption testing + formal verification |
-| `innovation` | Ada + Lao Tzu + Aristotle | Abstraction + emergence + classification |
-| `conflict` | Socrates + Machiavelli + Aurelius | Expose + predict + ground |
-| `complexity` | Lao Tzu + Aristotle + Ada | Emergence + categories + formalism |
-| `risk` | Sun Tzu + Aurelius + Feynman | Threats + resilience + empirical verification |
-| `shipping` | Torvalds + Musashi + Feynman | Pragmatism + timing + first-principles |
-| `product` | Torvalds + Machiavelli + Watts | Ship it + incentives + reframing |
-| `founder` | Musashi + Sun Tzu + Torvalds | Timing + terrain + engineering reality |
-| `ai` | Karpathy + Sutskever + Ada | Empirical ML + scaling frontier + formal limits |
-| `ai-product` | Karpathy + Torvalds + Machiavelli | ML capability + shipping pragmatism + incentives |
-| `ai-safety` | Sutskever + Aurelius + Socrates | Safety frontier + moral clarity + assumption destruction |
-| `decision` | Kahneman + Munger + Aurelius | Bias detection + inversion + moral clarity |
-| `systems` | Meadows + Lao Tzu + Aristotle | Feedback loops + emergence + categories |
-| `uncertainty` | Taleb + Sun Tzu + Sutskever | Tail risk + terrain + scaling frontier |
-| `design` | Rams + Torvalds + Watts | User clarity + maintainability + reframing |
-| `economics` | Munger + Machiavelli + Sun Tzu | Models + incentives + competition |
-| `bias` | Kahneman + Socrates + Watts | Cognitive bias + assumption destruction + frame audit |
+20 domain triads are built in (see `SKILL.md`): `architecture`, `strategy`, `ethics`, `debugging`, `innovation`, `conflict`, `complexity`, `risk`, `shipping`, `product`, `founder`, `ai`, `ai-product`, `ai-safety`, `decision`, `systems`, `uncertainty`, `design`, `economics`, `bias`.
 
-</details>
+Three council profiles pre-build the panel:
 
-<details>
-<summary><strong>Council Profiles</strong> — pre-built panels for different needs</summary>
-
-### `classic` (default)
-All 18 members with domain triads above. Best for broad deliberation.
-
-### `exploration-orthogonal`
-12-member panel for discovery and "unknown unknowns" reduction:
-- Socrates, Feynman, Sun Tzu, Machiavelli, Ada, Lao Tzu, Aurelius, Torvalds, Karpathy, Sutskever, Kahneman, Meadows
-- Profile triads: `unknowns`, `market-entry`, `system-design`, `reframing`, `ai-frontier`, `blind-spots`
-
-### `execution-lean`
-5-member panel for fast decision-to-action:
-- Torvalds, Feynman, Sun Tzu, Aurelius, Ada
-- Profile triads: `ship-now`, `launch-strategy`, `stability`
+- **`classic`** (default) — all 18 members with the domain triads above
+- **`exploration-orthogonal`** — 12-member discovery panel: Socrates, Feynman, Sun Tzu, Machiavelli, Ada, Lao Tzu, Aurelius, Torvalds, Karpathy, Sutskever, Kahneman, Meadows (profile triads: `unknowns`, `market-entry`, `system-design`, `reframing`, `ai-frontier`, `blind-spots`)
+- **`execution-lean`** — 5-member ship-it panel: Torvalds, Feynman, Sun Tzu, Aurelius, Ada (profile triads: `ship-now`, `launch-strategy`, `stability`)
 
 </details>
 
 ## Multi-Provider Auto-Routing
 
-The council automatically detects installed LLM providers and distributes members across them for genuine model diversity — zero config required.
+With more than one provider detected, the routing algorithm applies, in order:
 
-```
-/council --triad decision Should we accept this acquisition offer?
-```
+1. **Polarity pair separation** (hard) — paired members go to different providers
+2. **Provider spread** (hard) — members distribute as evenly as possible; NIM and Cursor count as one provider each
+3. **Provider affinity** (soft) — per-member `provider_affinity` in frontmatter breaks ties
+4. **Tier matching** (soft) — `opus`/`sonnet` frontmatter tiers map to each provider's `high`/`mid` defaults in `configs/auto-route-defaults.yaml`
 
-**Supported providers** (auto-detected):
-| Provider | CLI | Exec Method |
-|----------|-----|-------------|
-| Anthropic (Claude) | native | subagent (always available) |
-| OpenAI | `codex` | `codex exec` |
-| Google | `gemini` | `gemini -p` |
-| Ollama (local) | `ollama` | `ollama run` |
-| NVIDIA NIM | `NVIDIA_API_KEY` env | `openai_compatible_api` |
-| Cursor | `cursor-agent` | `cursor-agent -p` |
+Flags:
 
-NVIDIA NIM ([build.nvidia.com](https://build.nvidia.com)) exposes 130+ open-weight models (DeepSeek, Kimi, MiniMax, GLM, Qwen, Nemotron) via an OpenAI-compatible endpoint. Free tier: 1,000 credits, 40 RPM. Detection requires only `export NVIDIA_API_KEY=nvapi-...` — no CLI binary needed. See `configs/provider-model-slots.nim.example.yaml` for a sample seat allocation.
-
-Cursor CLI ([cursor.com/cli](https://cursor.com/cli)) is a model **aggregator** — one binary (`cursor-agent`) serves GPT-5.x, Claude, Gemini, and Grok families through a single `CURSOR_API_KEY` (or `cursor-agent login`). Members route via headless read-only mode (`cursor-agent -p --mode ask --model <id>`). Install with `curl https://cursor.com/install -fsS | bash`. Because Cursor can serve `claude-*` models, pick **cross-family** Cursor models (e.g. `gpt-5.4-high`, `gemini-2.5-pro`, `grok-4`) when a seat needs to add diversity rather than duplicate Anthropic bias. List live IDs with `cursor-agent --list-models`. See `configs/provider-model-slots.cursor.example.yaml` for a sample seat allocation.
-
-**How routing works:**
-1. Polarity pairs are separated across providers (hard constraint)
-2. Members spread evenly across available providers
-3. Per-member `provider_affinity` in frontmatter used as tiebreaker
-4. If any provider fails, automatic fallback to Claude
-
-**Flags:**
 - `--no-auto-route` — disable auto-routing, use Claude-only defaults
 - `--dry-route` — print the routing table without running the council
-- `--models [path]` — manual override with YAML config (see `configs/provider-model-slots.example.yaml`)
+- `--models [path]` — manual slot mapping (see [Configuration](#configuration))
+- `--chairman <name>` — explicit Chairman override (provider tag or model alias)
 
-## Deliberation Protocol
+## Configuration
 
-Full mode runs 7 steps: provider routing → problem restate gate → independent analysis → cross-examination → enforcement scan → final positions → verdict synthesis. Verdicts lead with what the council doesn't know.
+- `configs/auto-route-defaults.yaml` — per-provider `high`/`mid` model tiers, Chairman defaults, and the explicit Chairman override slot
+- `configs/provider-model-slots.example.yaml` — manual seat-mapping template for `--profile exploration-orthogonal --models ...`
+- `configs/provider-model-slots.nim.example.yaml` — NVIDIA NIM seat allocation (each `nvidia_nim` seat carries `base_url` + `api_key_env`)
+- `configs/provider-model-slots.cursor.example.yaml` — Cursor CLI seat allocation with the cross-family diversity caveat
 
-<details>
-<summary><strong>Full protocol details</strong></summary>
-
-### Full Mode (7 steps)
-1. **Provider Detection & Routing** — auto-detect providers, assign members
-2. **Problem Restate Gate** — each member restates the problem + provides an alternative framing before analysis begins
-3. **Round 1: Independent Analysis (blind-first)** — all members analyze in parallel (400 words max)
-4. **Round 2: Cross-Examination** — members challenge each other (300 words, must engage 2+ others)
-5. **Post-Round Enforcement** — dissent quota, novelty gate, agreement check, anti-recursion (single pass)
-6. **Round 3: Final Crystallization** — 100-word position statements
-7. **Verdict Synthesis** — leads with Unresolved Questions and Recommended Next Steps
-
-### Quick Mode
-1. **Problem Restate + Rapid Analysis** — reframe + analyze in parallel (200 words max)
-2. **Final Positions** — 75-word crystallization
-
-### Duo Mode
-1. **Problem Restate + Opening Positions** — reframe + state positions (300 words)
-2. **Direct Response** — engage opponent's claims (200 words)
-3. **Final Statements** — 50-word positions
-
-### Enforcement Mechanisms
-- **Bounded protocol is the forcing function** — deliberation runs a fixed round budget (full 3 / quick 2 / duo 3), so it cannot loop. Anti-recursion guards (the "hemlock rule" caps Socrates' questioning; any pair exceeding 2 messages is cut off) enforce the bound mid-round.
-- Dissent quota + novelty gate + counterfactual pass prevent premature convergence
-- **Tie-breaking is a counted tally, not a prose impression** — each member emits a structured `STANCE:` line in the final round; consensus requires a **domain-weighted 2/3 majority** (the on-domain seat carries 1.5×, designated *before* positions exist). A genuine split is escalated to the user with the full tally rather than forced into false consensus.
-- All verdicts include a Vote Tally and a Follow-Up section for outcome tracking
-
-</details>
+Seats not listed in a `--models` mapping fall back per the coordinator's fallback rules; `openai_compatible_api` seats must always include `base_url` and `api_key_env` (the key value is resolved from the environment at runtime — never inline it).
 
 ## Installation
 
-Installs 18 council agents plus skill files for Claude and/or Codex.
-
 ```bash
-./install.sh                                   # Claude install (default)
+./install.sh                                   # Claude installation (default)
 ./install.sh --codex                           # Claude + Codex skill install
 ./install.sh --codex-only                      # Codex-only install
+./install.sh --gemini                          # Claude + Gemini skill install
+./install.sh --gemini-only                     # Gemini-only install
 ./install.sh --claude-dir /path/to/.claude     # Non-default Claude config directory
 ./install.sh --codex-dir /path/to/.codex       # Non-default Codex config directory
-./install.sh --dry-run                          # Preview without writing
-./install.sh --copy-configs                     # Also install model routing templates
+./install.sh --gemini-dir /path/to/.gemini     # Non-default Gemini config directory
+./install.sh --copy-configs                    # Also install model routing templates
+./install.sh --dry-run                         # Preview without writing
 ```
-
-Restart your target client(s) after installing. Run `./scripts/council-simulation-checklist.sh` to validate. Try the [demo session pack](demos/session-pack.md) to test all modes.
 
 ## Requirements
 
 - [Claude Code](https://claude.ai/claude-code) CLI (required for Claude usage)
-- [Codex](https://github.com/openai/codex) (required for Codex skill usage)
+- [Codex](https://github.com/openai/codex) CLI (required for Codex skill usage), or [Gemini CLI](https://github.com/google-gemini/gemini-cli) (required for Gemini skill usage)
 - Agent/subagent support in your client (enabled by default)
 
-**Optional providers** (auto-detected for multi-provider routing):
-- [Codex CLI](https://github.com/openai/codex) (OpenAI) — `npm i -g @openai/codex`
-- [Gemini CLI](https://github.com/google-gemini/gemini-cli) (Google) — see [gemini-cli repo](https://github.com/google-gemini/gemini-cli)
-- [Ollama](https://ollama.com) (local models) — install from ollama.com
-- [Cursor CLI](https://cursor.com/cli) (GPT/Claude/Gemini/Grok aggregator) — `curl https://cursor.com/install -fsS | bash`
+Optional providers for multi-provider routing: Codex CLI (`npm i -g @openai/codex`), Gemini CLI, [Ollama](https://ollama.com), [Cursor CLI](https://cursor.com/cli) (`curl https://cursor.com/install -fsS | bash`), and an NVIDIA API key from [build.nvidia.com](https://build.nvidia.com).
+
+## Validation and Demos
+
+- `./scripts/council-simulation-checklist.sh` — validates the installation
+- [demos/session-pack.md](demos/session-pack.md) — a demo session that exercises all modes
+- [demos/verdict-template.md](demos/verdict-template.md) — the verdict rubric
+
+## Versioning
+
+- Current stable release: **1.0.0** (see [CHANGELOG.md](CHANGELOG.md); the single source of version is `.github/VERSION`)
+- Monthly snapshot releases are cut by CI as `vYYYY.MM-snapshot` tags; stable releases are tagged `vMAJOR.MINOR.PATCH`
+
+## Part of Autonomous-Agentic-Workflows
+
+Council of High Intelligence is the **flagship product** of the Autonomous-Agentic-Workflows org.
+
+- [agent-hub](https://github.com/Autonomous-Agentic-Workflows/agent-hub) — the org's **workflow-definition single source of truth**: `schemas/workflow.v1.json` (agents defined by `provider`+`model` or `provider_slot` seats, typed triggers, an env→secret contract, and `failure_policy` with a `fallback_provider_order`), plus the live repo registry shared by the fleet
+- [Landing-Page](https://github.com/Autonomous-Agentic-Workflows/Landing-Page) — the product landing page (org-internal)
+- [Org profile](https://github.com/orgs/Autonomous-Agentic-Workflows/repositories) — the rest of the agent fleet
+
+This repository's `provider-model-slots` conventions are the reference implementation for the org-wide `provider_slots` concept used by `workflow.v1.json`.
 
 ## Contributing
 
 Contributions welcome. Read the [contribution guidelines](CONTRIBUTING.md) first.
 
-## Support the Project
+## Credits
 
-If you find this project useful, consider supporting my open-source work.
-
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-orange?logo=buymeacoffee)](https://buymeacoffee.com/nyk_builderz)
-
-**Solana donations**
-
-`BYLu8XD8hGDUtdRBWpGWu5HKoiPrWqCxYFSh4oxXuvPg`
+Council of High Intelligence was originally created and released as an open-source project by anonymusk7 (GitHub: [0xNyk](https://github.com/anonymusk7/council-of-high-intelligence)) — the 18-persona council concept, the deliberation protocol, the Claude/Codex/Gemini skill architecture, and the open-source release history recorded in [CHANGELOG.md](CHANGELOG.md) (upstream `1.0.0`, 2026-03-30; `1.1.0`, 2026-05-21) are theirs. Autonomous-Agentic-Workflows adopted and maintains the productized 1.0.0 line. Thank you to the upstream author and to the researchers whose work the protocol cites (see `SKILL.md`).
 
 ## License
 
-[![CC0](https://licensebuttons.net/p/zero/1.0/88x31.png)](https://creativecommons.org/publicdomain/zero/1.0/)
+This project is proprietary software. See [LICENSE](LICENSE) for terms.
 
-To the extent possible under law, the authors have waived all copyright and
-related or neighboring rights to this work.
-
----
-
-<p align="center">
-  <a href="https://star-history.com/#0xNyk/council-of-high-intelligence&Date">
-    <img src="https://api.star-history.com/svg?repos=0xNyk/council-of-high-intelligence&type=Date" alt="Star History" width="400">
-  </a>
-</p>
+Copyright (c) 2024-2026 208 Fence and Gate LLC (208developeroperations). All rights reserved.
