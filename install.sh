@@ -254,6 +254,13 @@ if [[ "${INSTALL_GEMINI}" == true ]]; then
   GEMINI_SCRIPTS_DEST_DIR="${GEMINI_EXT_DEST_DIR}/scripts"
   GEMINI_CONFIGS_DEST_DIR="${GEMINI_EXT_DEST_DIR}/configs"
 
+  # Version is sourced from .github/VERSION when available so the manifest
+  # stays in sync with the release; fall back to a sane default otherwise.
+  APP_VERSION="1.0.0"
+  if [[ -f "${SCRIPT_DIR}/.github/VERSION" ]]; then
+    APP_VERSION="$(tr -d '[:space:]' < "${SCRIPT_DIR}/.github/VERSION")"
+  fi
+
   echo "Gemini target directory: ${GEMINI_DIR}"
   echo "Creating Gemini destination directories..."
   run_cmd mkdir -p "${GEMINI_EXT_DEST_DIR}" "${GEMINI_AGENTS_DEST_DIR}" "${GEMINI_SCRIPTS_DEST_DIR}"
@@ -263,7 +270,7 @@ if [[ "${INSTALL_GEMINI}" == true ]]; then
     cat <<EOF > "${GEMINI_EXT_ROOT}/gemini-extension.json"
 {
   "name": "council-of-high-intelligence",
-  "version": "1.0.0",
+  "version": "${APP_VERSION}",
   "description": "Council of High Intelligence multiple persona deliberation system"
 }
 EOF

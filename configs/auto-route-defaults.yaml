@@ -14,8 +14,16 @@ provider_models:
     high: gemini-2.5-pro
     mid: gemini-2.5-pro
   ollama:
-    high: null  # uses first available model from detect-providers.sh
-    mid: null
+    # Verified local tags (owner machine, measured 2026-12-08, 8 GiB VRAM):
+    # high/mid seats -> gemma4-agentic (12B, ~24 tok/s, ctx 4096,
+    # reasoning/edits lane); a "low" tier, if this mapping ever gains one,
+    # would map to qwen35-fast (4B, ~43 tok/s, ctx 8192 fast lane). Both
+    # Apache 2.0. Endpoint: 127.0.0.1:11434 (OpenAI-compat /v1 locally and on
+    # bridge proxy 127.0.0.1:8787); thinking models need think:false on
+    # compat calls. glm-5.3-flash:cloud is installed locally but its license
+    # is UNKNOWN — unverified, not for monetized work.
+    high: gemma4-agentic
+    mid: gemma4-agentic
   nvidia_nim:
     high: deepseek-ai/deepseek-v4-pro
     mid: deepseek-ai/deepseek-v4-flash

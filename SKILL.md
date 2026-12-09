@@ -127,7 +127,7 @@ Flag priority: `--quick` / `--duo` set the mode. `--full` / `--triad` / `--membe
 ## Council Profiles
 
 ### `classic` (default)
-All 11 members with the domain triads above.
+All 18 members with the domain triads above.
 
 ### `exploration-orthogonal`
 12-member panel for discovery and "unknown unknowns" reduction.
