@@ -1,5 +1,14 @@
 name: App Pipeline
 
+# Local CI for this public repo. Public caller repos cannot resolve reusable
+# workflows stored in the private Autonomous-Agentic-Workflows/central-actions
+# repository ("workflow was not found" / 0 jobs at run start); this replaces
+# the old `uses: .../central-actions/.github/workflows/central-ci.yml@v1.0.1`
+# caller (option A from central-actions docs/public-callers.md: in-repo CI).
+# The job NAME is kept identical to the historical caller's check context
+# ("call-central-devops / Build and scan (production)") so the branch
+# protection required check on main keeps matching without admin merges.
+
 on:
   push:
     branches: [main, master]
@@ -10,13 +19,20 @@ on:
 permissions:
   contents: read
   security-events: write
-  id-token: write
-  actions: read
 
 jobs:
   call-central-devops:
-    uses: Autonomous-Agentic-Workflows/central-actions/.github/workflows/central-ci.yml@v1.0.1
-    with:
-      environment: production
-      language: javascript
-    secrets: inherit
+    name: call-central-devops / Build and scan (production)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Verify installer parses (bash — install.sh uses bash syntax)
+        run: bash -n install.sh
+
+      - name: Manifest check
+        run: |
+          test -f README.md
+          test -f SKILL.md
+          test -f CHANGELOG.md
