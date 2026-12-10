@@ -5,8 +5,9 @@ name: App Pipeline
 # repository ("workflow was not found" / 0 jobs at run start); this replaces
 # the old `uses: .../central-actions/.github/workflows/central-ci.yml@v1.0.1`
 # caller (option A from central-actions docs/public-callers.md: in-repo CI).
-# The job name is kept identical to the historical caller check context so
-# any branch-protection rules that reference it keep matching.
+# The job NAME is kept identical to the historical caller's check context
+# ("call-central-devops / Build and scan (production)") so the branch
+# protection required check on main keeps matching without admin merges.
 
 on:
   push:
@@ -21,16 +22,14 @@ permissions:
 
 jobs:
   call-central-devops:
-    name: Build and scan (production)
+    name: call-central-devops / Build and scan (production)
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Verify installer parses
-        run: |
-          bash -n install.sh
-          sh -n install.sh
+      - name: Verify installer parses (bash — install.sh uses bash syntax)
+        run: bash -n install.sh
 
       - name: Manifest check
         run: |
