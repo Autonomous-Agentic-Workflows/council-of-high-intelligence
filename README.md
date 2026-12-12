@@ -1,3 +1,5 @@
+> Imported copy of [anonymusk7/council-of-high-intelligence](https://github.com/anonymusk7/council-of-high-intelligence) by anonymusk7, kept for reference.
+
 # Council of High Intelligence
 
 <p align="center">
