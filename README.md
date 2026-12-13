@@ -1,5 +1,9 @@
 > Imported copy of [anonymusk7/council-of-high-intelligence](https://github.com/anonymusk7/council-of-high-intelligence) by anonymusk7, kept for reference.
 
+> Fork maintained by Conor Gomes / 208 Fence and Gate LLC.
+
+License: MIT, see LICENSE.
+
 # Council of High Intelligence
 
 <p align="center">
@@ -16,7 +20,7 @@
   <img src="https://img.shields.io/badge/Codex-skill-black" alt="Codex Skill">
   <img src="https://img.shields.io/badge/Gemini_CLI-skill-blue" alt="Gemini CLI Skill">
   <img src="https://img.shields.io/badge/members-18-orange" alt="18 Members">
-  <img src="https://img.shields.io/badge/license-proprietary-red" alt="License: proprietary">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT">
 </p>
 
 <details>
@@ -274,6 +278,6 @@ Council of High Intelligence was originally created and released as an open-sour
 
 ## License
 
-This project is proprietary software. See [LICENSE](LICENSE) for terms.
+License: MIT, see [LICENSE](LICENSE).
 
-Copyright (c) 2024-2026 208 Fence and Gate LLC (208developeroperations). All rights reserved.
+Fork maintained by Conor Gomes / 208 Fence and Gate LLC.
