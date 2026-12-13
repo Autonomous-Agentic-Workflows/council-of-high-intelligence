@@ -6,7 +6,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- Imported copy of [anonymusk7/council-of-high-intelligence](https://github.com/anonymusk7/council-of-high-intelligence) by anonymusk7, kept for reference.
+- Fork maintained by Conor Gomes / 208 Fence and Gate LLC.
+- Original upstream MIT LICENSE restored verbatim (the earlier proprietary notice was removed).
+- License: MIT, see LICENSE.
 
 ## [1.0.0] - 2026-12-08
 
